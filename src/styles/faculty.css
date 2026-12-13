@@ -144,6 +144,43 @@
 .faculty-attendance-table th { padding: var(--space-3) var(--space-4); background: var(--color-gray-25); color: var(--color-gray-400); font-size: 0.625rem; font-weight: 700; letter-spacing: .08em; }
 .faculty-attendance-table td { padding: var(--space-4); border-top: 1px solid var(--color-gray-100); color: var(--color-gray-500); font-size: var(--font-size-xs); }
 .faculty-attendance-table td strong { color: var(--color-gray-800); font-weight: 600; }
+.faculty-attendance-view { display: grid; gap: var(--space-4); }
+.faculty-attendance-stats { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
+.faculty-headcount-card { border-color: var(--color-success-100); background: linear-gradient(145deg, #f3fcf7, white 70%); }
+.faculty-headcount-card .gf-card__body, .faculty-rate-card .gf-card__body { display: grid; min-height: 9rem; align-content: center; justify-items: start; padding: var(--space-5); }
+.faculty-headcount-card__label { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: var(--space-3); color: var(--color-gray-600); font-size: var(--font-size-xs); font-weight: 600; }
+.faculty-headcount-card__label .gf-badge { display: inline-flex; align-items: center; gap: 6px; }
+.faculty-headcount-value { margin-top: var(--space-2); color: var(--color-gray-900); font-size: clamp(2.75rem, 12vw, 3.75rem); font-weight: 700; letter-spacing: -0.07em; line-height: 1; }
+.faculty-headcount-caption { margin-top: var(--space-2); color: var(--color-gray-500); font-size: var(--font-size-xs); }
+.attendance-live-pulse { position: relative; display: inline-block; width: 0.45rem; height: 0.45rem; flex: 0 0 auto; border-radius: 50%; background: var(--color-success-600); }
+.attendance-live-pulse::after { position: absolute; inset: -3px; border: 1px solid var(--color-success-600); border-radius: 50%; content: ''; animation: attendance-pulse 1.8s ease-out infinite; }
+@keyframes attendance-pulse { 0% { transform: scale(.8); opacity: .75; } 100% { transform: scale(2.3); opacity: 0; } }
+.faculty-rate-card .gf-card__body > span:first-child { color: var(--color-gray-500); font-size: var(--font-size-xs); }
+.faculty-rate-card .gf-card__body > strong { margin-top: var(--space-2); color: var(--color-gray-900); font-size: clamp(2.25rem, 10vw, 3rem); font-weight: 650; letter-spacing: -0.06em; line-height: 1; }
+.faculty-rate-card .gf-card__body > span:last-child { margin-top: var(--space-2); color: var(--color-gray-400); font-size: 0.6875rem; }
+.faculty-attendance-warning { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-3) var(--space-4); border: 1px solid var(--color-warning-100); border-radius: var(--radius-md); background: var(--color-warning-50); color: var(--color-warning-700); font-size: var(--font-size-xs); }
+.faculty-timeline-card .gf-card__body { padding: var(--space-4); }
+.faculty-attendance-section-heading { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); margin-bottom: var(--space-3); }
+.faculty-attendance-section-heading h2 { margin: 0; color: var(--color-gray-900); font-size: var(--font-size-sm); font-weight: 600; }
+.faculty-attendance-section-heading p { margin: var(--space-1) 0 0; color: var(--color-gray-500); font-size: 0.6875rem; }
+.timeline-live-label { display: inline-flex; align-items: center; gap: 7px; color: var(--color-gray-400); font-size: 0.625rem; }
+.faculty-timeline-chart { width: 100%; overflow: hidden; }
+.faculty-timeline-chart svg { display: block; width: 100%; min-width: 32rem; height: auto; overflow: visible; }
+.faculty-chart-gridline { stroke: var(--color-gray-100); stroke-dasharray: 3 5; stroke-width: 1; }
+.faculty-chart-axis-label { fill: var(--color-gray-400); font-family: inherit; font-size: 11px; }
+.faculty-chart-line { fill: none; stroke: var(--color-primary-600); stroke-linecap: round; stroke-linejoin: round; stroke-width: 3; }
+.faculty-chart-point { fill: white; stroke: var(--color-primary-600); stroke-width: 2; }
+.faculty-timeline-empty { min-height: 9rem; }
+.faculty-attendance-search { display: flex; width: 100%; min-height: 2.375rem; align-items: center; gap: var(--space-2); padding: 0 var(--space-3); border: 1px solid var(--color-gray-300); border-radius: var(--radius-md); background: white; color: var(--color-gray-400); }
+.faculty-attendance-search:focus-within { border-color: var(--color-primary-500); box-shadow: 0 0 0 4px var(--color-focus-ring); }
+.faculty-attendance-search input { width: 100%; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--color-gray-800); font-size: var(--font-size-xs); }
+.faculty-attendance-search input::placeholder { color: var(--color-gray-400); }
+.faculty-attendance-search input::-webkit-search-cancel-button { cursor: pointer; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; clip-path: inset(50%); }
+
+@media (prefers-reduced-motion: reduce) {
+  .attendance-live-pulse::after { animation: none; }
+}
 
 @media (min-width: 540px) {
   .faculty-qr-heading { flex-direction: row; align-items: center; justify-content: space-between; }
@@ -155,6 +192,9 @@
   .faculty-overview-intro { flex-direction: row; align-items: flex-start; justify-content: space-between; }
   .faculty-overview-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .faculty-attendance-heading { flex-direction: row; align-items: center; justify-content: space-between; }
+  .faculty-attendance-stats { grid-template-columns: minmax(0, 1.4fr) minmax(12rem, .8fr); }
+  .faculty-attendance-heading .faculty-attendance-search { width: min(17rem, 50%); }
+  .faculty-attendance-section-heading { flex-direction: row; align-items: center; justify-content: space-between; }
 }
 
 @media (min-width: 760px) {

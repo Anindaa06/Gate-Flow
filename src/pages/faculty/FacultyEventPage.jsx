@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ArrowLeft, CalendarDays, Clock3, Expand, MapPin, QrCode, RefreshCw, UsersRound } from 'lucide-react'
+import { ArrowLeft, CalendarDays, Clock3, Expand, MapPin, QrCode, RefreshCw, Search, UsersRound } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
 import { Link, useParams } from 'react-router-dom'
 import Badge from '../../components/Badge.jsx'
@@ -47,6 +47,7 @@ export default function FacultyEventPage() {
   const [attendanceLoading, setAttendanceLoading] = useState(false)
   const [attendanceError, setAttendanceError] = useState('')
   const [attendanceRetryKey, setAttendanceRetryKey] = useState(0)
+  const [attendanceSearch, setAttendanceSearch] = useState('')
   const [qrRefreshKey, setQrRefreshKey] = useState(0)
   const [qrData, setQrData] = useState(null)
   const [qrLoading, setQrLoading] = useState(false)
@@ -77,14 +78,38 @@ export default function FacultyEventPage() {
   useEffect(() => {
     if (activeTab !== 'attendance' || !event) return undefined
     let active = true
+    let requestInFlight = false
+    let initialLoad = true
     setAttendance(null)
     setAttendanceError('')
     setAttendanceLoading(true)
-    getAttendance(id)
-      .then((result) => { if (active) setAttendance(result) })
-      .catch((error) => { if (active) setAttendanceError(error.message || 'Attendance could not be loaded.') })
-      .finally(() => { if (active) setAttendanceLoading(false) })
-    return () => { active = false }
+
+    async function pollAttendance() {
+      if (requestInFlight) return
+      requestInFlight = true
+      try {
+        const result = await getAttendance(id)
+        if (active) {
+          setAttendance(result)
+          setAttendanceError('')
+        }
+      } catch (error) {
+        if (active) setAttendanceError(error.message || 'Attendance could not be loaded.')
+      } finally {
+        requestInFlight = false
+        if (active && initialLoad) {
+          initialLoad = false
+          setAttendanceLoading(false)
+        }
+      }
+    }
+
+    void pollAttendance()
+    const pollingTimer = window.setInterval(pollAttendance, 3000)
+    return () => {
+      active = false
+      window.clearInterval(pollingTimer)
+    }
   }, [activeTab, attendanceRetryKey, event, id])
 
   useEffect(() => {
@@ -185,7 +210,7 @@ export default function FacultyEventPage() {
           onRefresh={() => setQrRefreshKey((current) => current + 1)}
           onToggleProjector={toggleProjector}
         />}
-        {activeTab === 'attendance' && <AttendanceTab attendance={attendance} loading={attendanceLoading} error={attendanceError} onRetry={() => setAttendanceRetryKey((current) => current + 1)} />}
+        {activeTab === 'attendance' && <AttendanceTab attendance={attendance} event={event} now={now} search={attendanceSearch} onSearch={setAttendanceSearch} loading={attendanceLoading} error={attendanceError} onRetry={() => setAttendanceRetryKey((current) => current + 1)} />}
       </section>
     </>
   )
@@ -241,14 +266,64 @@ function QrTab({ event, eventStatus, now, qrData, qrLoading, qrError, secondsRem
   )
 }
 
-function AttendanceTab({ attendance, loading, error, onRetry }) {
-  if (loading) return <div className="faculty-event-loading"><Spinner label="Loading attendance" /><span>Loading attendance…</span></div>
-  if (error) return <Card><EmptyState title="Attendance unavailable" description={error} action={<Button variant="secondary" onClick={onRetry}>Try again</Button>} /></Card>
-  if (!attendance?.records?.length) return <Card><EmptyState icon={UsersRound} title="No check-ins yet" description="When attendees scan their tickets, their attendance records will appear here." /></Card>
+function AttendanceTab({ attendance, event, now, search, onSearch, loading, error, onRetry }) {
+  if (loading) return <div className="faculty-event-loading"><Spinner label="Loading attendance" /><span>Loading live attendance…</span></div>
+  if (error && !attendance) return <Card><EmptyState title="Attendance unavailable" description={error} action={<Button variant="secondary" onClick={onRetry}>Try again</Button>} /></Card>
+
+  const records = attendance?.records || []
+  const checkedInCount = Number(attendance?.count ?? event.checkedInCount ?? 0)
+  const registeredCount = Number(attendance?.registeredCount ?? event.registeredCount ?? 0)
+  const attendanceRate = registeredCount > 0 ? Math.min(100, Math.round((checkedInCount / registeredCount) * 100)) : null
+  const query = search.trim().toLowerCase()
+  const visibleRecords = records.filter((record) => `${record.name} ${record.rollNo || ''}`.toLowerCase().includes(query))
 
   return (
-    <Card className="faculty-attendance-card"><div className="faculty-attendance-heading"><div><h2>Attendance</h2><p>{attendance.count} {attendance.count === 1 ? 'guest has' : 'guests have'} checked in.</p></div><Badge variant="success">{attendance.count} checked in</Badge></div>
-      <div className="faculty-attendance-table-wrap"><table className="faculty-attendance-table"><thead><tr><th>PARTICIPANT</th><th>ROLL NUMBER</th><th>CHECK-IN TIME</th></tr></thead><tbody>{attendance.records.map((record) => <tr key={`${record.participantId}-${record.checkInTime}`}><td><strong>{record.name}</strong></td><td>{record.rollNo || '—'}</td><td>{formatDate(record.checkInTime, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</td></tr>)}</tbody></table></div>
-    </Card>
+    <div className="faculty-attendance-view">
+      {error && <div className="faculty-attendance-warning" role="status"><span>Live updates paused: {error}</span><Button size="small" variant="secondary" onClick={onRetry}>Retry</Button></div>}
+      <div className="faculty-attendance-stats">
+        <Card className="faculty-headcount-card"><CardBody><div className="faculty-headcount-card__label"><span>Live headcount</span><Badge variant="success"><span className="attendance-live-pulse" /> Live</Badge></div><strong className="faculty-headcount-value">{checkedInCount}</strong><span className="faculty-headcount-caption">attendees checked in</span></CardBody></Card>
+        <Card className="faculty-rate-card"><CardBody><span>Attendance</span><strong>{attendanceRate === null ? '—' : `${attendanceRate}%`}</strong><span>{registeredCount > 0 ? `of ${registeredCount} registered` : 'Registration total unavailable'}</span></CardBody></Card>
+      </div>
+
+      <Card className="faculty-timeline-card"><CardBody><div className="faculty-attendance-section-heading"><div><h2>Check-in timeline</h2><p>Cumulative guest check-ins during this event.</p></div><span className="timeline-live-label"><span className="attendance-live-pulse" /> Updating every 3 seconds</span></div><AttendanceTimeline records={records} event={event} now={now} /></CardBody></Card>
+
+      <Card className="faculty-attendance-card"><div className="faculty-attendance-heading"><div><h2>Attendee check-ins</h2><p>{visibleRecords.length} {visibleRecords.length === 1 ? 'record' : 'records'}</p></div><label className="faculty-attendance-search"><Search size={16} /><span className="sr-only">Search by name or roll number</span><input type="search" value={search} onChange={(inputEvent) => onSearch(inputEvent.target.value)} placeholder="Search name or roll no." /></label></div>
+        {visibleRecords.length === 0 ? <EmptyState icon={UsersRound} title={query ? 'No matching attendees' : 'No check-ins yet'} description={query ? 'Try another name or roll number.' : 'When attendees scan their tickets, their check-ins will appear here.'} /> : <div className="faculty-attendance-table-wrap"><table className="faculty-attendance-table"><thead><tr><th>NAME</th><th>ROLL NO.</th><th>CHECK-IN TIME</th></tr></thead><tbody>{visibleRecords.map((record) => <tr key={`${record.participantId}-${record.checkInTime}`}><td><strong>{record.name}</strong></td><td>{record.rollNo || '—'}</td><td>{formatDate(record.checkInTime, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</td></tr>)}</tbody></table></div>}
+      </Card>
+    </div>
+  )
+}
+
+function AttendanceTimeline({ records, event, now }) {
+  if (!records.length) return <EmptyState className="faculty-timeline-empty" title="No timeline data yet" description="Check-ins will appear here as guests arrive." />
+
+  const ordered = [...records].sort((a, b) => new Date(a.checkInTime) - new Date(b.checkInTime))
+  const start = new Date(event.startTime).getTime()
+  const eventEnd = new Date(event.endTime).getTime()
+  const rangeStart = Number.isFinite(start) ? start : new Date(ordered[0].checkInTime).getTime()
+  let rangeEnd = Number.isFinite(eventEnd) ? Math.min(eventEnd, now) : new Date(ordered[ordered.length - 1].checkInTime).getTime()
+  if (rangeEnd <= rangeStart) rangeEnd = rangeStart + 60_000
+
+  const bounds = { left: 48, right: 744, top: 22, bottom: 174 }
+  const maxCount = Math.max(4, Math.ceil(ordered.length / 4) * 4)
+  const xFor = (timestamp) => bounds.left + Math.min(1, Math.max(0, (timestamp - rangeStart) / (rangeEnd - rangeStart))) * (bounds.right - bounds.left)
+  const yFor = (count) => bounds.bottom - (count / maxCount) * (bounds.bottom - bounds.top)
+  const points = [{ x: bounds.left, y: bounds.bottom }, ...ordered.map((record, index) => ({ x: xFor(new Date(record.checkInTime).getTime()), y: yFor(index + 1) }))]
+  const linePoints = points.map(({ x, y }) => `${x},${y}`).join(' ')
+  const areaPath = `M ${points.map(({ x, y }) => `${x} ${y}`).join(' L ')} L ${bounds.right} ${bounds.bottom} L ${bounds.left} ${bounds.bottom} Z`
+  const ticks = [0, Math.ceil(maxCount / 2), maxCount]
+
+  return (
+    <div className="faculty-timeline-chart">
+      <svg viewBox="0 0 768 220" role="img" aria-label={`Check-in timeline from ${formatDate(new Date(rangeStart).toISOString(), { hour: 'numeric', minute: '2-digit' })} to ${formatDate(new Date(rangeEnd).toISOString(), { hour: 'numeric', minute: '2-digit' })}; ${ordered.length} recorded check-ins`}>
+        <defs><linearGradient id="attendance-area-gradient" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="var(--color-primary-500)" stopOpacity=".2" /><stop offset="100%" stopColor="var(--color-primary-500)" stopOpacity="0" /></linearGradient></defs>
+        {ticks.map((tick) => <g key={tick}><line x1={bounds.left} x2={bounds.right} y1={yFor(tick)} y2={yFor(tick)} className="faculty-chart-gridline" /><text x="34" y={yFor(tick) + 4} textAnchor="end" className="faculty-chart-axis-label">{tick}</text></g>)}
+        <path d={areaPath} fill="url(#attendance-area-gradient)" />
+        <polyline points={linePoints} className="faculty-chart-line" />
+        {points.slice(1).map(({ x, y }, index) => <circle key={`${x}-${index}`} cx={x} cy={y} r="3.5" className="faculty-chart-point" />)}
+        <text x={bounds.left} y="205" textAnchor="start" className="faculty-chart-axis-label">{formatDate(new Date(rangeStart).toISOString(), { hour: 'numeric', minute: '2-digit' })}</text>
+        <text x={bounds.right} y="205" textAnchor="end" className="faculty-chart-axis-label">{formatDate(new Date(rangeEnd).toISOString(), { hour: 'numeric', minute: '2-digit' })}</text>
+      </svg>
+    </div>
   )
 }

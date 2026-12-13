@@ -52,6 +52,7 @@ export async function getAttendance(eventId) {
   })
   return {
     count: event.checkedInCount,
+    registeredCount: event.registeredCount,
     records: cloneMock(records),
   }
 }
