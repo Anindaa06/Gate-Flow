@@ -10,6 +10,7 @@ import './styles/tokens.css'
 import './styles/global.css'
 import './styles/components.css'
 import './styles/layouts.css'
+import './styles/faculty.css'
 
 registerSW({ immediate: true })
 
