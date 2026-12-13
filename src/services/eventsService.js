@@ -1,52 +1,78 @@
 import { mockStore } from './mockStore.js'
 import { cloneMock, createMockId, mockDelay, requireMockMode } from './mockUtils.js'
 
+function toContractEvent(event) {
+  return {
+    eventId: event.id,
+    title: event.name,
+    venue: event.location,
+    description: event.description,
+    startTime: event.startsAt,
+    endTime: event.endsAt,
+    checkedInCount: event.checkedInCount,
+  }
+}
+
+function getEventStatus(event, now = Date.now()) {
+  const start = new Date(event.startsAt).getTime()
+  const end = new Date(event.endsAt).getTime()
+  if (!Number.isFinite(start) || !Number.isFinite(end)) return 'upcoming'
+  if (now < start) return 'upcoming'
+  if (now > end) return 'ended'
+  return 'live'
+}
+
 export async function listEvents(filters = {}) {
   requireMockMode('Event service')
   await mockDelay()
   const { status, search, limit } = filters
   let events = [...mockStore.events]
-  if (status) events = events.filter((event) => event.status === status)
+  if (status) events = events.filter((event) => getEventStatus(event) === status)
   if (search?.trim()) {
     const query = search.trim().toLowerCase()
     events = events.filter((event) => `${event.name} ${event.description} ${event.location}`.toLowerCase().includes(query))
   }
   events.sort((a, b) => new Date(a.startsAt) - new Date(b.startsAt))
   if (Number.isInteger(limit) && limit >= 0) events = events.slice(0, limit)
-  return cloneMock(events)
+  return cloneMock(events.map(toContractEvent))
 }
 
 export async function getEvent(eventId) {
   requireMockMode('Event service')
   await mockDelay()
   const event = mockStore.events.find((item) => item.id === eventId)
-  if (!event) throw new Error(`Event “${eventId}” was not found.`)
-  return cloneMock(event)
+  if (!event) throw new Error(`Event "${eventId}" was not found.`)
+  return cloneMock(toContractEvent(event))
 }
 
 export async function createEvent(eventData) {
   requireMockMode('Event service')
   await mockDelay()
-  const name = eventData?.name?.trim()
+  const name = eventData?.title?.trim()
   if (!name) throw new Error('An event name is required.')
+  if (!eventData.venue?.trim()) throw new Error('An event venue is required.')
+  if (!eventData.description?.trim()) throw new Error('An event description is required.')
 
-  const startsAt = eventData.startsAt || eventData.date
-  if (startsAt && Number.isNaN(new Date(startsAt).getTime())) throw new Error('Enter a valid event start date.')
+  const startsAt = eventData.startTime
+  const endsAt = eventData.endTime
+  if (!startsAt || Number.isNaN(new Date(startsAt).getTime())) throw new Error('Enter a valid event start date and time.')
+  if (!endsAt || Number.isNaN(new Date(endsAt).getTime())) throw new Error('Enter a valid event end date and time.')
+  if (new Date(endsAt) <= new Date(startsAt)) throw new Error('The end time must be after the start time.')
 
   const event = {
     id: createMockId('evt'),
     name,
     description: eventData.description?.trim() || '',
     category: eventData.category?.trim() || 'Campus event',
-    location: eventData.location?.trim() || 'Location to be announced',
-    startsAt: startsAt ? new Date(startsAt).toISOString() : null,
-    endsAt: eventData.endsAt ? new Date(eventData.endsAt).toISOString() : null,
-    capacity: Number(eventData.capacity) > 0 ? Number(eventData.capacity) : 200,
+    location: eventData.venue?.trim() || 'Location to be announced',
+    startsAt: new Date(startsAt).toISOString(),
+    endsAt: new Date(endsAt).toISOString(),
+    capacity: 200,
     registeredCount: 0,
     checkedInCount: 0,
-    status: eventData.status || 'upcoming',
+    status: 'upcoming',
     createdAt: new Date().toISOString(),
   }
   mockStore.events.push(event)
-  return cloneMock(event)
+  return { eventId: event.id }
 }

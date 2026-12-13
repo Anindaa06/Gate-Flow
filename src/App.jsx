@@ -5,8 +5,8 @@ import StudentLayout from './layouts/StudentLayout.jsx'
 import NotFoundPage from './pages/NotFoundPage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
 import RegisterPage from './pages/RegisterPage.jsx'
-import FacultyDashboardPage from './pages/FacultyDashboardPage.jsx'
-import NewEventPage from './pages/NewEventPage.jsx'
+import FacultyHomePage from './pages/faculty/FacultyHomePage.jsx'
+import CreateEventPage from './pages/faculty/CreateEventPage.jsx'
 import FacultyEventPage from './pages/FacultyEventPage.jsx'
 import StudentEventsPage from './pages/StudentEventsPage.jsx'
 import StudentEventPage from './pages/StudentEventPage.jsx'
@@ -19,8 +19,8 @@ export default function App() {
       <Route path="/login" element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
       <Route path="/faculty" element={<ProtectedRoute role="faculty"><FacultyLayout /></ProtectedRoute>}>
-        <Route index element={<FacultyDashboardPage />} />
-        <Route path="events/new" element={<NewEventPage />} />
+        <Route index element={<FacultyHomePage />} />
+        <Route path="events/new" element={<CreateEventPage />} />
         <Route path="events/:id" element={<FacultyEventPage />} />
       </Route>
       <Route path="/student" element={<ProtectedRoute role="student"><StudentLayout /></ProtectedRoute>}>
