@@ -1,0 +1,21 @@
+* { box-sizing: border-box; }
+
+html { min-width: 320px; min-height: 100%; background: var(--color-background); }
+body { min-width: 320px; min-height: 100vh; margin: 0; background: var(--color-background); color: var(--color-text); font-size: var(--font-size-md); line-height: var(--line-height-normal); }
+button, input, textarea, select { font: inherit; }
+button { color: inherit; }
+a { color: inherit; }
+img, svg { display: block; }
+
+:focus-visible { outline: 3px solid var(--color-focus-ring); outline-offset: 2px; }
+::selection { background: var(--color-primary-100); color: var(--color-primary-800); }
+
+.app-shell { display: grid; min-height: 100vh; place-items: center; padding: var(--space-8) var(--space-5); background: radial-gradient(ellipse at 50% 0%, var(--color-primary-50), transparent 55%), var(--color-background); }
+.welcome-card { width: min(100%, 32.5rem); padding: clamp(2rem, 8vw, 4rem); border: 1px solid var(--color-border); border-radius: var(--radius-2xl); background: var(--color-surface); box-shadow: var(--shadow-lg); }
+.brand-mark { display: grid; width: 3.25rem; height: 3.25rem; margin-bottom: var(--space-10); place-items: center; border-radius: var(--radius-xl); background: var(--color-primary-50); color: var(--color-primary-600); }
+.eyebrow { margin: 0 0 var(--space-3); color: var(--color-primary-700); font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.15em; }
+h1 { margin: 0; font-size: clamp(2.375rem, 8vw, 3.375rem); font-weight: 700; letter-spacing: -0.055em; line-height: 1.08; }
+.intro { max-width: 22.5rem; margin: var(--space-5) 0 var(--space-7); color: var(--color-text-muted); font-size: var(--font-size-md); line-height: var(--line-height-relaxed); }
+.primary-link { display: inline-flex; min-height: 2.75rem; align-items: center; justify-content: center; gap: var(--space-2); padding: 0 var(--space-5); border-radius: var(--radius-md); background: var(--color-primary-600); color: var(--color-white); font-size: var(--font-size-sm); font-weight: 600; transition: background-color 150ms ease; }
+.primary-link:hover { background: var(--color-primary-700); }
+.setup-note { display: block; margin-top: var(--space-6); color: var(--color-gray-400); font-size: var(--font-size-xs); }
