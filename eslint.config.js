@@ -32,4 +32,9 @@ export default [
     files: ['eslint.config.js', 'vite.config.js'],
     languageOptions: { globals: { ...globals.node } },
   },
+  {
+    files: ['scripts/**/*.mjs'],
+    languageOptions: { globals: { ...globals.node } },
+    rules: { ...js.configs.recommended.rules },
+  },
 ]

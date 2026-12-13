@@ -12,7 +12,10 @@ export class ApiError extends Error {
 
 function readAuthToken() {
   if (typeof window === 'undefined') return null
-  try { return window.localStorage.getItem(AUTH_TOKEN_STORAGE_KEY) } catch { return null }
+  try {
+    return window.sessionStorage.getItem(AUTH_TOKEN_STORAGE_KEY)
+      || window.localStorage.getItem(AUTH_TOKEN_STORAGE_KEY)
+  } catch { return null }
 }
 
 function getErrorMessage(data, fallback) {
@@ -22,7 +25,7 @@ function getErrorMessage(data, fallback) {
   return fallback
 }
 
-/** JSON-oriented fetch helper for future API calls. No service invokes it yet. */
+/** JSON-oriented fetch helper for authenticated API requests. */
 export async function apiFetch(path, options = {}) {
   if (!API_BASE_URL) throw new ApiError('VITE_API_BASE_URL is not configured.')
 
