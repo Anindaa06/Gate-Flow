@@ -1,5 +1,6 @@
 import { mockStore } from './mockStore.js'
-import { cloneMock, createMockId, mockDelay, requireMockMode } from './mockUtils.js'
+import apiFetch from './api.js'
+import { cloneMock, createMockId, mockDelay, requireMockMode, USE_MOCK_SERVICES } from './mockUtils.js'
 
 export async function markAttendance(ticketCode, eventId) {
   requireMockMode('Attendance service')
@@ -34,18 +35,23 @@ export async function markAttendance(ticketCode, eventId) {
 }
 
 export async function getAttendance(eventId) {
+  if (!USE_MOCK_SERVICES) return apiFetch(`/events/${encodeURIComponent(eventId)}/attendance`)
   requireMockMode('Attendance service')
   await mockDelay()
   const event = mockStore.events.find((item) => item.id === eventId)
   if (!event) throw new Error('The event was not found.')
-  const records = mockStore.attendance.filter((item) => item.eventId === eventId)
-  const registeredCount = event.registeredCount
-  const checkedInCount = event.checkedInCount
+  const attendance = mockStore.attendance.filter((item) => item.eventId === eventId)
+  const records = attendance.map((item) => {
+    const participant = mockStore.participants.find((entry) => entry.id === item.participantId)
+    return {
+      participantId: item.participantId,
+      name: participant?.name || 'Guest',
+      rollNo: participant?.rollNumber || '',
+      checkInTime: item.checkedInAt,
+    }
+  })
   return {
-    eventId,
-    registeredCount,
-    checkedInCount,
-    attendanceRate: registeredCount ? Math.round((checkedInCount / registeredCount) * 100) : 0,
+    count: event.checkedInCount,
     records: cloneMock(records),
   }
 }

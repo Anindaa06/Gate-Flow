@@ -1,5 +1,6 @@
 import { mockStore } from './mockStore.js'
-import { cloneMock, createMockId, mockDelay, requireMockMode } from './mockUtils.js'
+import apiFetch from './api.js'
+import { cloneMock, createMockId, mockDelay, requireMockMode, USE_MOCK_SERVICES } from './mockUtils.js'
 
 function toContractEvent(event) {
   return {
@@ -38,11 +39,32 @@ export async function listEvents(filters = {}) {
 }
 
 export async function getEvent(eventId) {
+  if (!USE_MOCK_SERVICES) return apiFetch(`/events/${encodeURIComponent(eventId)}`)
   requireMockMode('Event service')
   await mockDelay()
   const event = mockStore.events.find((item) => item.id === eventId)
   if (!event) throw new Error(`Event "${eventId}" was not found.`)
   return cloneMock(toContractEvent(event))
+}
+
+export async function getEventQr(eventId) {
+  if (!USE_MOCK_SERVICES) return apiFetch(`/events/${encodeURIComponent(eventId)}/qr`)
+  requireMockMode('Event QR service')
+  await mockDelay()
+
+  const event = mockStore.events.find((item) => item.id === eventId)
+  if (!event) throw new Error(`Event "${eventId}" was not found.`)
+  const now = Date.now()
+  const startsAt = new Date(event.startsAt).getTime()
+  const endsAt = new Date(event.endsAt).getTime()
+  if (!Number.isFinite(startsAt) || !Number.isFinite(endsAt) || now < startsAt || now > endsAt) {
+    throw new Error('A check-in QR is only available while this event is in progress.')
+  }
+
+  return {
+    token: createMockId('demo-token'),
+    expiresAt: new Date(now + 30_000).toISOString(),
+  }
 }
 
 export async function createEvent(eventData) {
