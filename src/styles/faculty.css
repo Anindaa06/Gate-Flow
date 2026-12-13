@@ -70,6 +70,12 @@
 }
 
 .faculty-event-loading { display: flex; min-height: 18rem; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-3); color: var(--color-gray-500); font-size: var(--font-size-sm); }
+.faculty-event-header-actions { display: flex; width: 100%; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.faculty-event-header-actions .gf-badge { flex: 0 0 auto; }
+.faculty-event-header-actions .gf-button { width: 100%; flex: 1 1 auto; white-space: nowrap; }
+.faculty-event-card__body h3 { min-height: 2.7em; overflow-wrap: anywhere; }
+.faculty-event-meta > span { min-width: 0; overflow-wrap: anywhere; }
+.faculty-event-checkins { min-height: 3.75rem; }
 .faculty-detail-tabs { display: flex; overflow-x: auto; gap: var(--space-2); margin: 0 0 var(--space-5); border-bottom: 1px solid var(--color-border); scrollbar-width: none; }
 .faculty-detail-tabs::-webkit-scrollbar { display: none; }
 .faculty-detail-tab { display: inline-flex; min-height: 2.875rem; flex: 0 0 auto; align-items: center; gap: var(--space-2); padding: 0 var(--space-3); border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--color-gray-500); cursor: pointer; font-size: var(--font-size-xs); font-weight: 600; white-space: nowrap; }
@@ -183,6 +189,8 @@
 }
 
 @media (min-width: 540px) {
+  .faculty-event-header-actions { width: auto; flex-wrap: nowrap; justify-content: flex-end; }
+  .faculty-event-header-actions .gf-button { width: auto; }
   .faculty-qr-heading { flex-direction: row; align-items: center; justify-content: space-between; }
   .faculty-qr-actions { width: auto; flex-direction: row; }
   .faculty-qr-actions .gf-button { width: auto; }
@@ -198,6 +206,9 @@
 }
 
 @media (min-width: 760px) {
+  .faculty-workspace .workspace-content { padding-top: clamp(2.5rem, 5vw, 4rem); }
+  .faculty-detail-tabs { position: sticky; z-index: 10; top: 0; background: var(--color-background); }
+  .faculty-event-card__body { padding: var(--space-6); }
   .faculty-event-overview { grid-template-columns: minmax(0, 1fr) 15rem; }
   .faculty-overview-facts { grid-template-columns: 1fr; }
   .faculty-detail-tabs { margin-bottom: var(--space-6); }

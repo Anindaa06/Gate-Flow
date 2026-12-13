@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ArrowLeft, CalendarDays, Clock3, Expand, MapPin, QrCode, RefreshCw, Search, UsersRound } from 'lucide-react'
+import { ArrowLeft, CalendarDays, Clock3, Download, Expand, MapPin, QrCode, RefreshCw, Search, UsersRound } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
 import { Link, useParams } from 'react-router-dom'
 import Badge from '../../components/Badge.jsx'
@@ -8,8 +8,9 @@ import Card, { CardBody } from '../../components/Card.jsx'
 import EmptyState from '../../components/EmptyState.jsx'
 import PageHeading from '../../components/PageHeading.jsx'
 import Spinner from '../../components/Spinner.jsx'
+import useToast from '../../hooks/useToast.js'
 import { getAttendance } from '../../services/attendanceService.js'
-import { getEvent, getEventQr } from '../../services/eventsService.js'
+import { exportEventAttendance, getEvent, getEventQr } from '../../services/eventsService.js'
 
 const tabs = [
   { id: 'overview', label: 'Overview', icon: CalendarDays },
@@ -38,6 +39,7 @@ function getWindowMessage(status, event) {
 
 export default function FacultyEventPage() {
   const { id } = useParams()
+  const { toast } = useToast()
   const [event, setEvent] = useState(null)
   const [eventLoading, setEventLoading] = useState(true)
   const [eventError, setEventError] = useState('')
@@ -54,6 +56,7 @@ export default function FacultyEventPage() {
   const [qrError, setQrError] = useState('')
   const [isProjector, setIsProjector] = useState(false)
   const [projectorError, setProjectorError] = useState('')
+  const [exportLoading, setExportLoading] = useState(false)
   const projectorRef = useRef(null)
 
   useEffect(() => {
@@ -176,6 +179,38 @@ export default function FacultyEventPage() {
     }
   }, [])
 
+  const handleExport = useCallback(async () => {
+    setExportLoading(true)
+    try {
+      const { url } = await exportEventAttendance(id)
+      if (!url) throw new Error('The export service did not return a download link.')
+
+      let downloadUrl = url
+      let shouldRevoke = url.startsWith('blob:')
+      if (!shouldRevoke) {
+        const response = await fetch(url)
+        if (!response.ok) throw new Error('The CSV download could not be completed.')
+        downloadUrl = URL.createObjectURL(await response.blob())
+        shouldRevoke = true
+      }
+
+      const fileName = `${event?.title || 'event'}-attendance.csv`.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+      const link = document.createElement('a')
+      link.href = downloadUrl
+      link.download = fileName
+      link.hidden = true
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+      if (shouldRevoke) window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000)
+      toast.success('The attendance CSV has been downloaded.', { title: 'Export ready' })
+    } catch (error) {
+      toast.error(error.message || 'Attendance could not be exported. Please try again.', { title: 'Export failed' })
+    } finally {
+      setExportLoading(false)
+    }
+  }, [event?.title, id, toast])
+
   const secondsRemaining = qrData ? Math.max(0, Math.ceil((new Date(qrData.expiresAt).getTime() - now) / 1000)) : 0
 
   if (eventLoading) return <div className="faculty-event-loading"><Spinner label="Loading event" /><span>Loading event…</span></div>
@@ -188,7 +223,7 @@ export default function FacultyEventPage() {
   return (
     <>
       <Link className="back-link" to="/faculty"><ArrowLeft size={16} /> All events</Link>
-      <PageHeading eyebrow="EVENT WORKSPACE" title={event.title} description={`${event.venue} · ${eventDate}`} actions={<Badge variant={badge.variant}>{eventStatus === 'live' && <span className="faculty-live-dot" />} {badge.label}</Badge>} />
+      <PageHeading eyebrow="EVENT WORKSPACE" title={event.title} description={`${event.venue} · ${eventDate}`} actions={<div className="faculty-event-header-actions"><Badge variant={badge.variant}>{eventStatus === 'live' && <span className="faculty-live-dot" />} {badge.label}</Badge><Button variant="secondary" onClick={handleExport} loading={exportLoading} loadingText="Exporting"><Download size={16} /> Export attendance</Button></div>} />
 
       <div className="faculty-detail-tabs" role="tablist" aria-label="Event sections">
         {tabs.map(({ id: tabId, label, icon: Icon }) => <button key={tabId} className={`faculty-detail-tab ${activeTab === tabId ? 'is-active' : ''}`} type="button" role="tab" aria-selected={activeTab === tabId} aria-controls="faculty-event-tabpanel" id={`faculty-tab-button-${tabId}`} onClick={() => setActiveTab(tabId)}><Icon size={17} />{label}</button>)}

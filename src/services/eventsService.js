@@ -67,6 +67,23 @@ export async function getEventQr(eventId) {
   }
 }
 
+export async function exportEventAttendance(eventId) {
+  if (!USE_MOCK_SERVICES) return apiFetch(`/events/${encodeURIComponent(eventId)}/export`)
+  requireMockMode('Attendance export service')
+  await mockDelay()
+
+  const event = mockStore.events.find((item) => item.id === eventId)
+  if (!event) throw new Error(`Event "${eventId}" was not found.`)
+  const rows = [['participantId', 'name', 'rollNo', 'checkInTime']]
+  for (const record of mockStore.attendance.filter((item) => item.eventId === eventId)) {
+    const participant = mockStore.participants.find((item) => item.id === record.participantId)
+    rows.push([record.participantId, participant?.name || 'Guest', participant?.rollNumber || '', record.checkedInAt])
+  }
+  const csv = `\uFEFF${rows.map((row) => row.map((cell) => `"${String(cell ?? '').replaceAll('"', '""')}"`).join(',')).join('\r\n')}`
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' })
+  return { url: URL.createObjectURL(blob) }
+}
+
 export async function createEvent(eventData) {
   requireMockMode('Event service')
   await mockDelay()
