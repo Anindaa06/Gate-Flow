@@ -6,6 +6,7 @@ import { apiFetch } from '../services/api.js'
 import { mockStore } from '../services/mockStore.js'
 import { markAttendance } from '../services/attendanceService.js'
 import { USE_MOCK_SERVICES } from '../services/mockUtils.js'
+import { queueCheckin } from '../offline/queue.js'
 
 const outcomes = {
   CHECKED_IN: { icon: CheckCircle2, title: 'You’re checked in!', message: 'Your attendance has been confirmed.', tone: 'success' },
@@ -21,6 +22,7 @@ export default function ScanPage() {
   const handling = useRef(false)
   const [cameraError, setCameraError] = useState('')
   const [result, setResult] = useState(null)
+  const [queued, setQueued] = useState(false)
 
   useEffect(() => {
     let active = true
@@ -35,12 +37,21 @@ export default function ScanPage() {
       const token = match[1].trim()
       const eventId = new URLSearchParams(window.location.search).get('eventId') || mockStore.tickets.find((ticket) => ticket.code === token || ticket.id === token)?.eventId
       if (!eventId) { setResult('INVALID_QR'); return }
+      const entry = { eventId, token, scannedAt: new Date().toISOString(), id: globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random()}` }
+      if (!navigator.onLine && !USE_MOCK_SERVICES) {
+        await queueCheckin(entry)
+        if (active) setQueued(true)
+        return
+      }
       try {
         const response = USE_MOCK_SERVICES
           ? await mockCheckIn(eventId, token)
-          : await apiFetch('/checkin', { method: 'POST', body: { eventId, token, scannedAt: new Date().toISOString() } })
+          : await apiFetch('/checkin', { method: 'POST', timeoutMs: 3000, body: { eventId, token, scannedAt: entry.scannedAt } })
         if (active) setResult(outcomes[response?.result] ? response.result : 'INVALID_QR')
-      } catch { if (active) setResult('INVALID_QR') }
+      } catch {
+        await queueCheckin(entry)
+        if (active) setQueued(true)
+      }
     }, () => {}).catch((error) => {
       if (!active) return
       const denied = error?.name === 'NotAllowedError' || /permission|denied/i.test(error?.message || '')
@@ -54,6 +65,8 @@ export default function ScanPage() {
     const Icon = outcome.icon
     return <main className={`scan-result scan-result--${outcome.tone}`}><div className="scan-result__content"><span className="scan-result__icon"><Icon size={58} strokeWidth={1.8}/></span><h1>{outcome.title}</h1><p>{outcome.message}</p><Link className="gf-button gf-button--primary gf-button--large" to="/student">Back to events</Link></div></main>
   }
+
+  if (queued) return <main className="scan-result scan-result--info"><div className="scan-result__content"><span className="scan-result__icon"><Clock3 size={58}/></span><h1>Queued</h1><p>Your check-in is saved on this device and will sync when you’re back online.</p><Link className="gf-button gf-button--primary gf-button--large" to="/student">Back to events</Link></div></main>
 
   return <main className="scan-fullscreen"><header className="scan-fullscreen__header"><Link className="back-link" to="/student"><ArrowLeft size={17}/> Back to events</Link><span>GATE-FLOW CHECK-IN</span></header><section className="scan-fullscreen__body"><h1>Scan your ticket</h1><p>Hold your event QR code inside the frame.</p><div className="scan-camera-frame"><div id="student-qr-reader"/><span className="scan-frame-corner scan-frame-corner--tl"/><span className="scan-frame-corner scan-frame-corner--tr"/><span className="scan-frame-corner scan-frame-corner--bl"/><span className="scan-frame-corner scan-frame-corner--br"/></div>{cameraError && <div className="scan-camera-error" role="alert"><AlertTriangle size={18}/><span>{cameraError}</span></div>}</section></main>
 }

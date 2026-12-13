@@ -11,10 +11,11 @@ import FacultyEventPage from './pages/FacultyEventPage.jsx'
 import StudentEventsPage from './pages/StudentEventsPage.jsx'
 import StudentEventPage from './pages/StudentEventPage.jsx'
 import ScanPage from './pages/ScanPage.jsx'
+import SyncStatusBanner from './offline/SyncStatusBanner.jsx'
 
 export default function App() {
   return (
-    <Routes>
+    <><SyncStatusBanner /><Routes>
       <Route path="/" element={<Navigate to="/login" replace />} />
       <Route path="/login" element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
@@ -29,6 +30,6 @@ export default function App() {
         <Route path="scan" element={<ScanPage />} />
       </Route>
       <Route path="*" element={<NotFoundPage />} />
-    </Routes>
+    </Routes></>
   )
 }

@@ -391,3 +391,6 @@
 .student-skeleton-card i:nth-child(2) { width: 92%; }.student-skeleton-card i:nth-child(3) { width: 55%; }
 @keyframes student-shimmer { to { background-position-x: -200%; } }
 @media (prefers-reduced-motion: reduce) { .student-skeleton-card i, .student-skeleton-card > span { animation: none; } }
+.sync-status-banner { position: fixed; z-index: 1100; top: .5rem; left: 50%; min-height: 2rem; padding: .35rem .8rem; transform: translateX(-50%); border: 1px solid var(--color-gray-200); border-radius: 999px; background: var(--color-white); color: var(--color-gray-700); box-shadow: var(--shadow-sm); font-size: .75rem; font-weight: 600; white-space: nowrap; pointer-events: none; }
+.sync-status-banner--queued { border-color: var(--color-warning-200); background: var(--color-warning-50); color: var(--color-warning-700); }
+.sync-status-banner--syncing { border-color: var(--color-primary-200); background: var(--color-primary-50); color: var(--color-primary-700); }
