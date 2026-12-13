@@ -1,99 +1,63 @@
-const openHouseParticipants = [
-  ['open-avery-patel', 'Avery Patel', 'avery.patel@gateflow.demo', '24CS1091'],
-  ['open-noah-kim', 'Noah Kim', 'noah.kim@gateflow.demo', '24EE1160'],
-  ['open-mia-chen', 'Mia Chen', 'mia.chen@gateflow.demo', '23DS2038'],
-  ['open-ethan-brooks', 'Ethan Brooks', 'ethan.brooks@gateflow.demo', '24ME1033'],
-  ['open-sana-roy', 'Sana Roy', 'sana.roy@gateflow.demo', '23CS2086'],
-  ['open-luca-martin', 'Luca Martin', 'luca.martin@gateflow.demo', '24ID1128'],
-  ['open-priya-shah', 'Priya Shah', 'priya.shah@gateflow.demo', '24EC1044'],
-  ['open-oliver-jones', 'Oliver Jones', 'oliver.jones@gateflow.demo', '23IT3015'],
-].map(([id, name, email, rollNumber], index) => ({
-  id,
-  eventId: 'evt-campus-open-house',
-  name,
-  email,
-  rollNumber,
-  registeredAt: `2026-12-0${index + 2}T10:00:00.000Z`,
-  status: 'checked_in',
+import { demoEvents, demoStudents } from '../mock/demoData.js'
+
+const demoEventRecords = demoEvents.map((event) => ({
+  id: event.id,
+  name: event.title,
+  description: event.description,
+  category: event.category,
+  location: event.venue,
+  startsAt: event.startTime,
+  endsAt: event.endTime,
+  capacity: event.capacity,
+  registeredCount: event.registeredCount,
+  checkedInCount: event.checkedInCount,
+  status: 'upcoming',
 }))
 
-const openHouseAttendance = openHouseParticipants.map((participant, index) => ({
-  id: `attendance-${participant.id}`,
-  eventId: 'evt-campus-open-house',
-  participantId: participant.id,
-  ticketId: `ticket-${participant.id}`,
-  checkedInAt: new Date(Date.UTC(2026, 11, 13, 4, 30 + index * 24)).toISOString(),
-  method: 'qr',
-}))
+const participants = demoEvents.flatMap((event) => demoStudents.map((student, index) => ({
+  id: `participant-${event.id}-${student.id}`,
+  eventId: event.id,
+  name: student.name,
+  email: student.email,
+  rollNumber: student.rollNumber,
+  registeredAt: new Date(new Date(event.startTime).getTime() - (index + 1) * 60 * 60 * 1000).toISOString(),
+  status: index < event.checkedInCount ? 'checked_in' : 'registered',
+})))
+
+const tickets = participants.map((participant) => {
+  const event = demoEvents.find((item) => item.id === participant.eventId)
+  const participantIndex = Number(participant.id.slice(-2)) - 1
+  const checkedIn = participantIndex < event.checkedInCount
+  const eventStart = new Date(event.startTime).getTime()
+  const eventEnd = Math.min(Date.now(), new Date(event.endTime).getTime())
+  const checkedInAt = checkedIn
+    ? new Date(eventStart + (eventEnd - eventStart) * (participantIndex + 1) / (event.checkedInCount + 1)).toISOString()
+    : null
+  return {
+    id: `ticket-${participant.id}`,
+    code: `DEMO-${event.id.toUpperCase()}-${participant.rollNumber}`,
+    eventId: event.id,
+    participantId: participant.id,
+    issuedAt: participant.registeredAt,
+    status: checkedIn ? 'checked_in' : 'valid',
+    checkedInAt,
+  }
+})
+
+const attendance = tickets
+  .filter((ticket) => ticket.status === 'checked_in')
+  .map((ticket) => ({
+    id: `attendance-${ticket.id}`,
+    eventId: ticket.eventId,
+    participantId: ticket.participantId,
+    ticketId: ticket.id,
+    checkedInAt: ticket.checkedInAt,
+    method: 'qr',
+  }))
 
 export const mockStore = {
-  events: [
-    {
-      id: 'evt-fall-orientation',
-      name: 'Fall Orientation',
-      description: 'Meet your campus community and start the semester together.',
-      category: 'Campus life',
-      location: 'North Campus · Main Hall',
-      startsAt: '2026-11-18T09:00:00.000Z',
-      endsAt: '2026-11-18T13:00:00.000Z',
-      capacity: 220,
-      registeredCount: 2,
-      checkedInCount: 1,
-      status: 'completed',
-    },
-    {
-      id: 'evt-design-summit',
-      name: 'Design & Innovation Summit',
-      description: 'A day of student talks, hands-on sessions, and new ideas.',
-      category: 'Talks & workshops',
-      location: 'Innovation Center',
-      startsAt: '2027-02-06T08:30:00.000Z',
-      endsAt: '2027-02-06T15:00:00.000Z',
-      capacity: 160,
-      registeredCount: 1,
-      checkedInCount: 0,
-      status: 'upcoming',
-    },
-    {
-      id: 'evt-campus-open-house',
-      name: 'Campus Open House',
-      description: 'A full day to explore student groups, campus services, and the spaces you will call home.',
-      category: 'Campus life',
-      location: 'Student Center · East Hall',
-      startsAt: '2026-12-13T00:00:00+05:30',
-      endsAt: '2026-12-13T23:59:00+05:30',
-      capacity: 500,
-      registeredCount: 12,
-      checkedInCount: 8,
-      status: 'live',
-    },
-    {
-      id: 'evt-community-night',
-      name: 'Campus Community Night',
-      description: 'Food, music, and a chance to connect with campus groups.',
-      category: 'Community',
-      location: 'University Commons',
-      startsAt: '2027-02-12T17:00:00.000Z',
-      endsAt: '2027-02-12T20:30:00.000Z',
-      capacity: 300,
-      registeredCount: 0,
-      checkedInCount: 0,
-      status: 'upcoming',
-    },
-  ],
-  participants: [
-    { id: 'participant-jamie-smith', eventId: 'evt-fall-orientation', name: 'Jamie Smith', email: 'jamie.smith@gateflow.demo', rollNumber: '24CS1042', registeredAt: '2026-11-10T10:20:00.000Z', status: 'checked_in' },
-    { id: 'participant-taylor-reed', eventId: 'evt-fall-orientation', name: 'Taylor Reed', email: 'taylor.reed@gateflow.demo', rollNumber: '24EE2081', registeredAt: '2026-11-11T14:05:00.000Z', status: 'registered' },
-    { id: 'participant-morgan-lee', eventId: 'evt-design-summit', name: 'Morgan Lee', email: 'morgan.lee@gateflow.demo', rollNumber: '23ID3124', registeredAt: '2026-12-04T09:42:00.000Z', status: 'registered' },
-    ...openHouseParticipants,
-  ],
-  tickets: [
-    { id: 'ticket-fall-jamie', code: 'GF-FALL-2026-001', eventId: 'evt-fall-orientation', participantId: 'participant-jamie-smith', issuedAt: '2026-11-10T10:21:00.000Z', status: 'checked_in', checkedInAt: '2026-11-18T09:16:00.000Z' },
-    { id: 'ticket-fall-taylor', code: 'GF-FALL-2026-002', eventId: 'evt-fall-orientation', participantId: 'participant-taylor-reed', issuedAt: '2026-11-11T14:06:00.000Z', status: 'valid', checkedInAt: null },
-    { id: 'ticket-design-morgan', code: 'GF-DESIGN-2027-001', eventId: 'evt-design-summit', participantId: 'participant-morgan-lee', issuedAt: '2026-12-04T09:43:00.000Z', status: 'valid', checkedInAt: null },
-  ],
-  attendance: [
-    { id: 'attendance-fall-jamie', eventId: 'evt-fall-orientation', participantId: 'participant-jamie-smith', ticketId: 'ticket-fall-jamie', checkedInAt: '2026-11-18T09:16:00.000Z', method: 'qr' },
-    ...openHouseAttendance,
-  ],
+  events: demoEventRecords,
+  participants,
+  tickets,
+  attendance,
 }

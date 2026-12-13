@@ -83,27 +83,17 @@ Role-based login is the core of the app: the system recognises whether a user is
 ## Current Status
 
 ### Done
-- **Frontend** — React + Vite UI
-- **DynamoDB tables**
-  - `tickets`
-  - `participants`
-  - `attendance`
-- **Lambda functions**
-  - `register participant`
-  - `validate ticket`
-  - `generate ticket`
-  - `mark attendance`
-  - `get attendance`
+- **Frontend** — React + Vite app with role-based mock login and registration.
+- **Mock data** — One fictional faculty account, 10 fictional student accounts with demo roll numbers, and upcoming, live, and ended events.
+- **Faculty workspace** — Event listing and creation, rotating mock QR for live events, attendance headcount/timeline, and CSV export from seeded data.
+- **Student pages** — Event discovery and details backed by the shared mock data; the scan screen currently provides a simulated confirmation.
+- **API integration prep** — API contract and `npm run seed:demo` for creating the three demo events through `POST /events` with a faculty ID token.
 
-### To do
-- Connect the Lambdas to API Gateway
-- Role-based login (Cognito)
-- Signed, single-use QR generation and validation
-- QR scanner in the web app
-- Live headcount
-- Offline queue and background sync
-- Faculty dashboard and attendance export
-- Deployment on Amplify Hosting
+### Not yet built
+- A deployed backend connected to API Gateway, Lambda, and DynamoDB, or production authentication with Cognito.
+- Camera-based student QR scanning and server-side check-in.
+- Offline scan queue and background synchronization.
+- Production hosting and persistent event/attendance data.
 
 ---
 

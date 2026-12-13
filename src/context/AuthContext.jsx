@@ -1,13 +1,11 @@
 import { createContext, useCallback, useContext, useMemo, useState } from 'react'
+import { demoFaculty, demoStudents } from '../mock/demoData.js'
 
 const STORAGE_KEY = 'gate-flow.mock-user'
 const ACCOUNTS_STORAGE_KEY = 'gate-flow.mock-accounts'
 export const USE_MOCK_AUTH = String(import.meta.env.VITE_USE_MOCK ?? 'true').toLowerCase() !== 'false'
 
-const sampleAccounts = [
-  { name: 'Alex Morgan', email: 'alex.morgan@gateflow.demo', password: 'gateflow123', role: 'faculty' },
-  { name: 'Jamie Smith', email: 'jamie.smith@gateflow.demo', password: 'gateflow123', role: 'student' },
-]
+const sampleAccounts = [demoFaculty, ...demoStudents]
 
 // Registered demo accounts live for the current browser session. The active mock
 // session is persisted separately so a page refresh keeps the user signed in.
@@ -27,7 +25,12 @@ export const AuthContext = createContext(null)
 
 function normalizeUser(value) {
   if (!value || !['faculty', 'student'].includes(value.role)) return null
-  return { name: String(value.name || ''), email: String(value.email || ''), role: value.role }
+  return {
+    name: String(value.name || ''),
+    email: String(value.email || ''),
+    role: value.role,
+    ...(value.rollNumber ? { rollNumber: String(value.rollNumber) } : {}),
+  }
 }
 
 function readMockSession() {

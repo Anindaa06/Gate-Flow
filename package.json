@@ -7,6 +7,7 @@
     "dev": "vite",
     "lint": "eslint . --max-warnings=0",
     "build": "vite build",
+    "seed:demo": "node scripts/seedDemo.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

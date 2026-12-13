@@ -6,6 +6,7 @@ import Card, { CardBody } from '../components/Card.jsx'
 import Input from '../components/Input.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
 import useToast from '../hooks/useToast.js'
+import { DEMO_PASSWORD, demoFaculty, demoStudents } from '../mock/demoData.js'
 
 const initialCredentials = { email: '', password: '' }
 
@@ -16,7 +17,7 @@ export default function LoginPage() {
   const [credentials, setCredentials] = useState(initialCredentials)
   const [loading, setLoading] = useState(false)
 
-  function fillDemoCredentials(email) { setCredentials({ email, password: 'gateflow123' }) }
+  function fillDemoCredentials(email) { setCredentials({ email, password: DEMO_PASSWORD }) }
 
   async function handleSubmit(event) {
     event.preventDefault()
@@ -44,7 +45,7 @@ export default function LoginPage() {
               <Input label="Password" type="password" name="password" placeholder="Enter your password" autoComplete="current-password" value={credentials.password} onChange={(event) => setCredentials({ ...credentials, password: event.target.value })} required />
               <Button type="submit" fullWidth loading={loading} loadingText="Signing in">Sign in <ArrowRight size={16} /></Button>
             </form>
-            {isMock && <div className="demo-accounts"><p>Try a demo account</p><div><button type="button" onClick={() => fillDemoCredentials('alex.morgan@gateflow.demo')}>Faculty demo</button><button type="button" onClick={() => fillDemoCredentials('jamie.smith@gateflow.demo')}>Student demo</button></div><span>Password: <strong>gateflow123</strong></span></div>}
+            {isMock && <div className="demo-accounts"><p>Try a demo account</p><div><button type="button" onClick={() => fillDemoCredentials(demoFaculty.email)}>Faculty demo</button><button type="button" onClick={() => fillDemoCredentials(demoStudents[0].email)}>Student demo</button></div><span>Password: <strong>{DEMO_PASSWORD}</strong></span></div>}
             <p className="auth-switch">New to Gate-Flow? <Link to="/register">Create an account</Link></p>
           </CardBody>
         </Card>
